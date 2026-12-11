@@ -273,6 +273,45 @@ nav::after{content:"";position:absolute;inset:auto 0 -6px;height:8px;pointer-eve
 @media(max-width:600px){.logo img{width:39px;height:39px}.fsa-baubles{right:6px;top:63px;gap:4px}.fsa-baubles i{height:19px}.fsa-baubles i+i{height:31px}}
 @media(min-width:601px){.fsa-baubles{top:68px}}
 @media(max-width:420px){nav .logo span{display:none}}
+
+/* Cinta satinada y estrellas en el margen superior de cada tarjeta. */
+.product-card {
+  --ribbon: #a32940;
+  --fold: #65172a;
+  border-color: color-mix(in srgb, var(--border), #b59966 32%);
+  background: radial-gradient(ellipse at top left, #bc994f14, transparent 48%), var(--card);
+}
+.product-card:nth-child(even) { --ribbon: #28614c; --fold: #133b2c; }
+.product-card::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: -19px;
+  width: 75px;
+  height: 10px;
+  transform: rotate(-45deg);
+  background: linear-gradient(to bottom, var(--fold), var(--ribbon) 25% 72%, #cfac6b 74% 83%, var(--fold) 86%);
+  pointer-events: none;
+}
+.product-card::after {
+  content: "✦";
+  position: absolute;
+  top: 5px;
+  left: 31px;
+  font-size: 10px;
+  color: #b58b4a;
+  pointer-events: none;
+}
+.wa-float {
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  right: calc(18px + env(safe-area-inset-right, 0px));
+}
+.wa-float svg { width: 60%; height: 60%; display: block; }
+.wa-float:focus-visible, .wa-contact-btn:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .wa-float { animation: none; } }
 </style></head>
 <body>
 
@@ -418,7 +457,7 @@ nav::after{content:"";position:absolute;inset:auto 0 -6px;height:8px;pointer-eve
   </div>
 </footer>
 
-<a class="wa-float" id="floatWhatsApp" target="_blank" title="WhatsApp">✆</a>
+<button type="button" class="wa-float" id="floatWhatsApp" aria-label="Consultar por WhatsApp" aria-haspopup="dialog" aria-controls="waChooseModal"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.46 1.34 4.96L2 22l5.25-1.38a9.86 9.86 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2Zm5.77 14.14c-.24.68-1.4 1.31-1.95 1.39-.5.07-1.13.1-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.16-4.94-4.35-.14-.19-1.18-1.57-1.18-3 0-1.43.75-2.13 1.02-2.42.27-.29.59-.36.78-.36h.57c.18.01.43-.07.67.51.24.58.82 2 .89 2.15.07.14.12.31.02.5-.1.19-.14.31-.29.48-.14.17-.31.38-.44.51-.14.14-.29.29-.12.58.17.29.75 1.23 1.6 1.99 1.1.98 2.03 1.28 2.32 1.43.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.27.1 1.7.8 1.99.94.29.14.48.22.55.34.07.12.07.7-.17 1.38Z"/></svg></button>
 
 <div class="overlay" id="overlay" onclick="closeCart()"></div>
 <aside class="cart-drawer" id="cartDrawer">
@@ -469,7 +508,7 @@ nav::after{content:"";position:absolute;inset:auto 0 -6px;height:8px;pointer-eve
   </div>
 </div>
 
-<div class="modal-wrap" id="waChooseModal" onclick="closeWaChooseOutside(event)">
+<div class="modal-wrap" role="dialog" aria-modal="true" aria-label="Elegí un contacto de WhatsApp" id="waChooseModal" onclick="closeWaChooseOutside(event)">
   <div class="modal-box" style="max-width:380px">
     <div class="modal-top">
       <h3>¿Con quién querés hablar?</h3>
@@ -752,32 +791,24 @@ function waLink(number, message){return `https://wa.me/${number}?text=${encodeUR
    En vez de escribir directo a un número fijo, se le pregunta al
    usuario con quién quiere hablar (Franco o Lucas) y recién ahí
    se abre WhatsApp con el mensaje ya armado. */
-let pendingWaMessage = '';
-function renderWaContactList(){
+function renderWaContactList(message){
   const el = document.getElementById('waContactList');
   if(!el) return;
-  el.innerHTML = (CONFIG.WHATSAPP_CONTACTS || []).map((c,i)=>`
-    <button type="button" class="wa-contact-btn" onclick="chooseWhatsAppContact(${i})">
+  el.innerHTML = (CONFIG.WHATSAPP_CONTACTS || []).map(c=>`
+    <a class="wa-contact-btn" href="${waLink(c.number, message)}" target="_blank" rel="noopener" onclick="closeWaChoose()">
       <span class="wa-contact-avatar">${(c.name || '?').slice(0,1).toUpperCase()}</span>
       <span class="wa-contact-info"><strong>${c.name}</strong><span>Enviar por WhatsApp</span></span>
-    </button>
+    </a>
   `).join('');
 }
 function openWhatsAppChooser(message){
-  pendingWaMessage = message;
   const contacts = CONFIG.WHATSAPP_CONTACTS || [];
   if(contacts.length <= 1){
     if(contacts[0]) window.open(waLink(contacts[0].number, message),'_blank');
     return;
   }
-  renderWaContactList();
+  renderWaContactList(message);
   document.getElementById('waChooseModal').classList.add('open');
-}
-function chooseWhatsAppContact(index){
-  const c = (CONFIG.WHATSAPP_CONTACTS || [])[index];
-  if(!c) return;
-  window.open(waLink(c.number, pendingWaMessage),'_blank');
-  closeWaChoose();
 }
 function closeWaChoose(){document.getElementById('waChooseModal').classList.remove('open')}
 function closeWaChooseOutside(e){if(e.target.id === 'waChooseModal') closeWaChoose();}
